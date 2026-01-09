@@ -52,6 +52,13 @@ Inspect a checkpoint:
 python -m lfm.inspect --checkpoint checkpoint.pt
 ```
 
+Inspect or validate a config:
+
+```bash
+python -m lfm.config_cli --config config.json
+python -m lfm.config_cli --config config.json --validate
+```
+
 Save and reuse a config:
 
 ```python

@@ -17,6 +17,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
 def inspect_checkpoint(path: Path) -> dict:
     payload = torch.load(path, map_location="cpu")
     info = {
+        "format_version": payload.get("format_version", 0),
         "config": payload.get("config"),
         "tokenizer": payload.get("tokenizer"),
     }

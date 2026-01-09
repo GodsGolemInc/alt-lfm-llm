@@ -5,7 +5,7 @@ from unittest import mock
 import pytest
 import torch
 
-from lfm.checkpoint import save_checkpoint
+from lfm.checkpoint import get_format_version, save_checkpoint
 from lfm.config import ModelConfig
 from lfm.inspect import build_arg_parser, inspect_checkpoint
 from lfm.model import LFMForCausalLM
@@ -22,6 +22,8 @@ def test_inspect_checkpoint(tmp_path):
     info = inspect_checkpoint(ckpt)
     assert info["config"]["hidden_dim"] == 8
     assert info["tokenizer"]["type"] == "byte"
+    assert info["format_version"] == 1
+    assert get_format_version(ckpt) == 1
 
     parser = build_arg_parser()
     args = parser.parse_args(["--checkpoint", str(ckpt)])
@@ -29,9 +31,11 @@ def test_inspect_checkpoint(tmp_path):
 
     payload = torch.load(ckpt, map_location="cpu")
     payload["config"] = None
+    payload["format_version"] = 0
     torch.save(payload, ckpt)
     info = inspect_checkpoint(ckpt)
     assert info["config"]["hidden_dim"] == ModelConfig().hidden_dim
+    assert info["format_version"] == 0
 
     argv = ["lfm.inspect", "--checkpoint", str(ckpt)]
     with pytest.raises(SystemExit):

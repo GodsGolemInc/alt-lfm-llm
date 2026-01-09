@@ -1,6 +1,6 @@
 """LFM-inspired minimal model implementation."""
 
-from .checkpoint import load_checkpoint, load_config_from_checkpoint, save_checkpoint
+from .checkpoint import get_format_version, load_checkpoint, load_config_from_checkpoint, save_checkpoint
 from .config import ModelConfig
 from .data import ByteDataset
 from .inspect import inspect_checkpoint
@@ -14,6 +14,7 @@ __all__ = [
     "ByteDataset",
     "ByteTokenizer",
     "ModelConfig",
+    "get_format_version",
     "inspect_checkpoint",
     "LFMModel",
     "LFMForCausalLM",
@@ -26,4 +27,4 @@ __all__ = [
     "save_checkpoint",
     "train_step",
 ]
-__version__ = "0.0.8"
+__version__ = "0.0.9"

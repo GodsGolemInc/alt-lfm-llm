@@ -10,6 +10,7 @@ from .tokenizer import ByteTokenizer
 
 def save_checkpoint(path: Path, model, optimizer, config: ModelConfig, tokenizer: ByteTokenizer) -> None:
     payload = {
+        "format_version": 1,
         "model": model.state_dict(),
         "optimizer": optimizer.state_dict(),
         "config": config.to_dict(),
@@ -33,3 +34,8 @@ def load_config_from_checkpoint(path: Path) -> ModelConfig:
         raise FileNotFoundError(path)
     payload = torch.load(path, map_location="cpu")
     return ModelConfig.from_dict(payload["config"])
+
+
+def get_format_version(path: Path) -> int:
+    payload = torch.load(path, map_location="cpu")
+    return int(payload.get("format_version", 0))
