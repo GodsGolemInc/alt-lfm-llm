@@ -22,6 +22,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
     parser.add_argument("--config", type=Path, default=None)
     parser.add_argument("--stream", action="store_true", help="Stream tokens to stdout as they are generated.")
     parser.add_argument("--output", type=Path, default=None, help="Optional output file path.")
+    parser.add_argument("--seed", type=int, default=None, help="Optional RNG seed for sampling.")
     return parser
 
 
@@ -79,6 +80,8 @@ def sample_stream(
 def main(argv: list[str] | None = None) -> int:
     parser = build_arg_parser()
     args = parser.parse_args(argv)
+    if args.seed is not None:
+        torch.manual_seed(args.seed)
     model = load_model(args.config, args.checkpoint, args.device)
     optimizer = torch.optim.AdamW(model.parameters(), lr=1e-3)
     load_checkpoint(args.checkpoint, model, optimizer)

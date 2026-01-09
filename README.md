@@ -43,7 +43,13 @@ python -m lfm.sample --checkpoint checkpoint.pt --prompt "Hello" --max-new-token
 Stream tokens to stdout and write output to a file:
 
 ```bash
-python -m lfm.sample --checkpoint checkpoint.pt --prompt "Hello" --stream --output output.txt
+python -m lfm.sample --checkpoint checkpoint.pt --prompt "Hello" --stream --output output.txt --seed 1234
+```
+
+Inspect a checkpoint:
+
+```bash
+python -m lfm.inspect --checkpoint checkpoint.pt
 ```
 
 Save and reuse a config:
