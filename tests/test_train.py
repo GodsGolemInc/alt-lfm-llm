@@ -42,3 +42,12 @@ def test_train_step_loss_required():
     tokens = torch.randint(0, 2, (1, 2))
     with pytest.raises(RuntimeError):
         train_step(model, optimizer, tokens)
+
+
+def test_train_checkpoint_wrappers():
+    from lfm import train
+
+    with pytest.raises(RuntimeError):
+        train.save_checkpoint()
+    with pytest.raises(RuntimeError):
+        train.load_checkpoint()

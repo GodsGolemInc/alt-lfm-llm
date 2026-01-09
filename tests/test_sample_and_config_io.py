@@ -7,8 +7,9 @@ import torch
 
 from lfm.config import ModelConfig
 from lfm.model import LFMForCausalLM
+from lfm.checkpoint import load_config_from_checkpoint, save_checkpoint
 from lfm.sample import build_arg_parser, load_model, sample_text
-from lfm.train import save_checkpoint
+from lfm.tokenizer import ByteTokenizer
 
 
 def test_config_json_roundtrip(tmp_path):
@@ -17,6 +18,8 @@ def test_config_json_roundtrip(tmp_path):
     config.save_json(path)
     loaded = ModelConfig.load_json(path)
     assert loaded == config
+    with pytest.raises(FileNotFoundError):
+        load_config_from_checkpoint(tmp_path / "missing.ckpt")
 
 
 def test_sample_text_and_loader(tmp_path):
@@ -24,13 +27,17 @@ def test_sample_text_and_loader(tmp_path):
     model = LFMForCausalLM(config)
     optimizer = torch.optim.AdamW(model.parameters(), lr=1e-3)
     ckpt = tmp_path / "ckpt.pt"
-    save_checkpoint(model, optimizer, ckpt)
+    save_checkpoint(ckpt, model, optimizer, config, ByteTokenizer())
     config_path = tmp_path / "config.json"
     config.save_json(config_path)
+    loaded_config = load_config_from_checkpoint(ckpt)
+    assert loaded_config == config
 
-    loaded_model = load_model(None, "cpu")
+    loaded_model = load_model(None, None, "cpu")
     assert isinstance(loaded_model, LFMForCausalLM)
-    loaded_model = load_model(config_path, "cpu")
+    loaded_model = load_model(config_path, None, "cpu")
+    assert loaded_model.config.hidden_dim == 8
+    loaded_model = load_model(None, ckpt, "cpu")
     assert loaded_model.config.hidden_dim == 8
 
     text = sample_text(model, prompt="hi", max_new_tokens=2, temperature=0.0, top_k=None)
@@ -50,5 +57,5 @@ def test_sample_load_model_with_config(tmp_path):
     config = ModelConfig(hidden_dim=16, num_layers=3)
     path = tmp_path / "config.json"
     config.save_json(path)
-    model = load_model(path, "cpu")
+    model = load_model(path, None, "cpu")
     assert model.config.hidden_dim == 16

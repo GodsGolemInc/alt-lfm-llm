@@ -6,11 +6,12 @@ from pathlib import Path
 import torch
 from torch.utils.data import DataLoader
 
+from .checkpoint import load_checkpoint, save_checkpoint
 from .config import ModelConfig
 from .data import ByteDataset
 from .model import LFMForCausalLM
 from .tokenizer import ByteTokenizer
-from .train import load_checkpoint, save_checkpoint, train_step
+from .train import train_step
 
 
 def build_arg_parser() -> argparse.ArgumentParser:
@@ -68,8 +69,9 @@ def train_loop(
     )
     model = LFMForCausalLM(config).to(device)
     optimizer = torch.optim.AdamW(model.parameters(), lr=lr)
+    tokenizer = ByteTokenizer()
     if resume is not None:
-        load_checkpoint(model, optimizer, resume)
+        load_checkpoint(resume, model, optimizer)
 
     last_loss = 0.0
     step = 0
@@ -81,10 +83,10 @@ def train_loop(
             step += 1
             if max_steps and step >= max_steps:
                 if save is not None:
-                    save_checkpoint(model, optimizer, save)
+                    save_checkpoint(save, model, optimizer, config, tokenizer)
                 return last_loss
     if save is not None:
-        save_checkpoint(model, optimizer, save)
+        save_checkpoint(save, model, optimizer, config, tokenizer)
     return last_loss
 
 

@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-from pathlib import Path
-
 import torch
 from torch import nn
 
@@ -30,18 +28,9 @@ def train_step(
     return float(loss.detach().cpu().item())
 
 
-def save_checkpoint(model: LFMForCausalLM, optimizer: torch.optim.Optimizer, path: Path) -> None:
-    payload = {
-        "model": model.state_dict(),
-        "optimizer": optimizer.state_dict(),
-    }
-    path.parent.mkdir(parents=True, exist_ok=True)
-    torch.save(payload, path)
+def save_checkpoint(*args, **kwargs) -> None:
+    raise RuntimeError("use lfm.checkpoint.save_checkpoint instead")
 
 
-def load_checkpoint(model: LFMForCausalLM, optimizer: torch.optim.Optimizer, path: Path) -> None:
-    if not path.exists():
-        raise FileNotFoundError(path)
-    payload = torch.load(path, map_location="cpu")
-    model.load_state_dict(payload["model"])
-    optimizer.load_state_dict(payload["optimizer"])
+def load_checkpoint(*args, **kwargs) -> None:
+    raise RuntimeError("use lfm.checkpoint.load_checkpoint instead")

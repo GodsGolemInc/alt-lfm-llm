@@ -5,10 +5,10 @@ from pathlib import Path
 
 import torch
 
+from .checkpoint import load_checkpoint, load_config_from_checkpoint
 from .config import ModelConfig
 from .model import LFMForCausalLM
 from .tokenizer import ByteTokenizer
-from .train import load_checkpoint
 
 
 def build_arg_parser() -> argparse.ArgumentParser:
@@ -23,9 +23,11 @@ def build_arg_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def load_model(config_path: Path | None, device: str) -> LFMForCausalLM:
+def load_model(config_path: Path | None, checkpoint: Path | None, device: str) -> LFMForCausalLM:
     if config_path is not None:
         config = ModelConfig.load_json(config_path)
+    elif checkpoint is not None:
+        config = load_config_from_checkpoint(checkpoint)
     else:
         config = ModelConfig()
     model = LFMForCausalLM(config).to(device)
@@ -51,9 +53,9 @@ def sample_text(
 def main(argv: list[str] | None = None) -> int:
     parser = build_arg_parser()
     args = parser.parse_args(argv)
-    model = load_model(args.config, args.device)
+    model = load_model(args.config, args.checkpoint, args.device)
     optimizer = torch.optim.AdamW(model.parameters(), lr=1e-3)
-    load_checkpoint(model, optimizer, args.checkpoint)
+    load_checkpoint(args.checkpoint, model, optimizer)
     text = sample_text(
         model=model,
         prompt=args.prompt,

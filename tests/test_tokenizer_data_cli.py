@@ -5,7 +5,7 @@ import torch
 import pytest
 
 from lfm.cli import build_arg_parser, main, train_loop
-from lfm.train import load_checkpoint
+from lfm.checkpoint import load_checkpoint
 from lfm.data import ByteDataset
 from lfm.tokenizer import ByteTokenizer
 
@@ -93,4 +93,4 @@ def test_train_loop_errors():
 
 def test_load_checkpoint_missing(tmp_path):
     with pytest.raises(FileNotFoundError):
-        load_checkpoint(None, None, tmp_path / "missing.pt")
+        load_checkpoint(tmp_path / "missing.pt", None, None)
