@@ -1,6 +1,7 @@
 import runpy
 import sys
 from pathlib import Path
+from unittest import mock
 
 import pytest
 import torch
@@ -8,7 +9,7 @@ import torch
 from lfm.config import ModelConfig
 from lfm.model import LFMForCausalLM
 from lfm.checkpoint import load_config_from_checkpoint, save_checkpoint
-from lfm.sample import build_arg_parser, load_model, sample_text
+from lfm.sample import build_arg_parser, load_model, sample_stream, sample_text
 from lfm.tokenizer import ByteTokenizer
 
 
@@ -42,12 +43,38 @@ def test_sample_text_and_loader(tmp_path):
 
     text = sample_text(model, prompt="hi", max_new_tokens=2, temperature=0.0, top_k=None)
     assert isinstance(text, str)
+    with mock.patch("builtins.print") as fake_print:
+        streamed = sample_stream(model, prompt="hi", max_new_tokens=2, temperature=0.0, top_k=None)
+    assert isinstance(streamed, str)
+    assert fake_print.called
 
     parser = build_arg_parser()
     args = parser.parse_args(["--checkpoint", str(ckpt)])
     assert args.checkpoint == ckpt
 
-    argv = ["lfm.sample", "--checkpoint", str(ckpt), "--config", str(config_path)]
+    out_path = tmp_path / "output.txt"
+    argv = [
+        "lfm.sample",
+        "--checkpoint",
+        str(ckpt),
+        "--config",
+        str(config_path),
+        "--stream",
+        "--output",
+        str(out_path),
+    ]
+    with pytest.raises(SystemExit):
+        sys.argv = argv
+        runpy.run_module("lfm.sample", run_name="__main__")
+    assert out_path.exists()
+
+    argv = [
+        "lfm.sample",
+        "--checkpoint",
+        str(ckpt),
+        "--config",
+        str(config_path),
+    ]
     with pytest.raises(SystemExit):
         sys.argv = argv
         runpy.run_module("lfm.sample", run_name="__main__")

@@ -5,7 +5,7 @@ from .config import ModelConfig
 from .data import ByteDataset
 from .model import LFMForCausalLM, LFMModel
 from .multimodal import ModalConnector, prepend_modal_tokens
-from .sample import sample_text
+from .sample import sample_stream, sample_text
 from .tokenizer import ByteTokenizer
 from .train import train_step
 
@@ -17,10 +17,11 @@ __all__ = [
     "LFMForCausalLM",
     "ModalConnector",
     "prepend_modal_tokens",
+    "sample_stream",
     "sample_text",
     "load_checkpoint",
     "load_config_from_checkpoint",
     "save_checkpoint",
     "train_step",
 ]
-__version__ = "0.0.6"
+__version__ = "0.0.7"

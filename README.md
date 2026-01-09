@@ -40,6 +40,12 @@ Sample from a checkpoint:
 python -m lfm.sample --checkpoint checkpoint.pt --prompt "Hello" --max-new-tokens 32 --temperature 1.0 --top-k 32
 ```
 
+Stream tokens to stdout and write output to a file:
+
+```bash
+python -m lfm.sample --checkpoint checkpoint.pt --prompt "Hello" --stream --output output.txt
+```
+
 Save and reuse a config:
 
 ```python
