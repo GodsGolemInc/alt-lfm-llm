@@ -10,7 +10,7 @@ from .config import ModelConfig
 from .data import ByteDataset
 from .model import LFMForCausalLM
 from .tokenizer import ByteTokenizer
-from .train import train_step
+from .train import load_checkpoint, save_checkpoint, train_step
 
 
 def build_arg_parser() -> argparse.ArgumentParser:
@@ -23,6 +23,8 @@ def build_arg_parser() -> argparse.ArgumentParser:
     parser.add_argument("--device", type=str, default="cpu")
     parser.add_argument("--max-steps", type=int, default=0, help="Stop after N steps (0 = no limit).")
     parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--save", type=Path, default=None, help="Path to save a checkpoint.")
+    parser.add_argument("--resume", type=Path, default=None, help="Path to resume from a checkpoint.")
     return parser
 
 
@@ -35,6 +37,8 @@ def train_loop(
     device: str,
     max_steps: int = 0,
     seed: int = 42,
+    save: Path | None = None,
+    resume: Path | None = None,
 ) -> float:
     if epochs <= 0:
         raise ValueError("epochs must be positive")
@@ -64,6 +68,8 @@ def train_loop(
     )
     model = LFMForCausalLM(config).to(device)
     optimizer = torch.optim.AdamW(model.parameters(), lr=lr)
+    if resume is not None:
+        load_checkpoint(model, optimizer, resume)
 
     last_loss = 0.0
     step = 0
@@ -74,7 +80,11 @@ def train_loop(
             last_loss = loss
             step += 1
             if max_steps and step >= max_steps:
+                if save is not None:
+                    save_checkpoint(model, optimizer, save)
                 return last_loss
+    if save is not None:
+        save_checkpoint(model, optimizer, save)
     return last_loss
 
 
@@ -91,6 +101,8 @@ def main(argv: list[str] | None = None) -> int:
         device=args.device,
         max_steps=args.max_steps,
         seed=args.seed,
+        save=args.save,
+        resume=args.resume,
     )
     return 0
 

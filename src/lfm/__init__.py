@@ -5,7 +5,7 @@ from .data import ByteDataset
 from .model import LFMForCausalLM, LFMModel
 from .multimodal import ModalConnector, prepend_modal_tokens
 from .tokenizer import ByteTokenizer
-from .train import train_step
+from .train import load_checkpoint, save_checkpoint, train_step
 
 __all__ = [
     "ByteDataset",
@@ -15,6 +15,8 @@ __all__ = [
     "LFMForCausalLM",
     "ModalConnector",
     "prepend_modal_tokens",
+    "load_checkpoint",
+    "save_checkpoint",
     "train_step",
 ]
-__version__ = "0.0.3"
+__version__ = "0.0.4"

@@ -5,6 +5,7 @@ import torch
 import pytest
 
 from lfm.cli import build_arg_parser, main, train_loop
+from lfm.train import load_checkpoint
 from lfm.data import ByteDataset
 from lfm.tokenizer import ByteTokenizer
 
@@ -39,6 +40,7 @@ def test_byte_dataset_errors():
 def test_train_loop_and_argparse(tmp_path):
     text_path = tmp_path / "sample.txt"
     text_path.write_text("abcdefg" * 10, encoding="utf-8")
+    ckpt_path = tmp_path / "checkpoint.pt"
     loss = train_loop(
         text=text_path.read_text(encoding="utf-8"),
         epochs=1,
@@ -48,8 +50,10 @@ def test_train_loop_and_argparse(tmp_path):
         device="cpu",
         max_steps=1,
         seed=0,
+        save=ckpt_path,
     )
     assert isinstance(loss, float)
+    assert ckpt_path.exists()
     loss_full = train_loop(
         text=text_path.read_text(encoding="utf-8"),
         epochs=1,
@@ -59,6 +63,8 @@ def test_train_loop_and_argparse(tmp_path):
         device="cpu",
         max_steps=0,
         seed=0,
+        resume=ckpt_path,
+        save=ckpt_path,
     )
     assert isinstance(loss_full, float)
     parser = build_arg_parser()
@@ -83,3 +89,8 @@ def test_train_loop_errors():
         train_loop(text=text, epochs=1, batch_size=2, seq_len=4, lr=0.0, device="cpu")
     with pytest.raises(ValueError):
         train_loop(text=text, epochs=1, batch_size=2, seq_len=4, lr=1e-3, device="cpu", max_steps=-1)
+
+
+def test_load_checkpoint_missing(tmp_path):
+    with pytest.raises(FileNotFoundError):
+        load_checkpoint(None, None, tmp_path / "missing.pt")

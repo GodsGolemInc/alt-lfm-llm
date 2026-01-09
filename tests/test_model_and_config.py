@@ -56,6 +56,9 @@ def test_lfm_causal_lm_loss_and_generate():
     assert out.shape == (1, 6)
     early = model.generate(tokens, max_new_tokens=2, eos_token_id=0)
     assert early.shape == (1, 5)
+    torch.manual_seed(0)
+    sampled = model.generate(tokens, max_new_tokens=2, temperature=1.0, top_k=1)
+    assert sampled.shape == (1, 6)
 
 
 def test_lfm_causal_lm_errors():
@@ -66,6 +69,10 @@ def test_lfm_causal_lm_errors():
         model(tokens, targets=torch.randint(0, config.vocab_size, (1, 3)))
     with pytest.raises(ValueError):
         model.generate(tokens, max_new_tokens=-1)
+    with pytest.raises(ValueError):
+        model.generate(tokens, max_new_tokens=1, temperature=-1.0)
+    with pytest.raises(ValueError):
+        model.generate(tokens, max_new_tokens=1, temperature=1.0, top_k=0)
 
 
 def test_modal_connector_and_prepend():

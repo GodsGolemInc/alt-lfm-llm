@@ -83,12 +83,28 @@ class LFMForCausalLM(nn.Module):
         tokens: torch.Tensor,
         max_new_tokens: int,
         eos_token_id: int | None = None,
+        temperature: float = 0.0,
+        top_k: int | None = None,
     ) -> torch.Tensor:
         if max_new_tokens < 0:
             raise ValueError("max_new_tokens must be non-negative")
+        if temperature < 0:
+            raise ValueError("temperature must be non-negative")
+        if top_k is not None and top_k <= 0:
+            raise ValueError("top_k must be positive when set")
         for _ in range(max_new_tokens):
             logits = self.model(tokens)
-            next_token = logits[:, -1, :].argmax(dim=-1, keepdim=True)
+            last_logits = logits[:, -1, :]
+            if temperature > 0:
+                scaled = last_logits / temperature
+                if top_k is not None:
+                    top_values, _ = torch.topk(scaled, top_k, dim=-1)
+                    min_values = top_values[:, -1].unsqueeze(-1)
+                    scaled = torch.where(scaled < min_values, torch.tensor(float("-inf"), device=scaled.device), scaled)
+                probs = torch.softmax(scaled, dim=-1)
+                next_token = torch.multinomial(probs, num_samples=1)
+            else:
+                next_token = last_logits.argmax(dim=-1, keepdim=True)
             tokens = torch.cat([tokens, next_token], dim=1)
             if eos_token_id is not None and torch.all(next_token == eos_token_id):
                 break
