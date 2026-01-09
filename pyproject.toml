@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=67", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "alt-lfm-llm"
+version = "0.0.1"
+description = "Minimal Liquid Foundation Model-inspired PyTorch implementation."
+readme = "AGENTS.md"
+requires-python = ">=3.9"
+dependencies = ["torch>=2.1"]
+
+[project.optional-dependencies]
+dev = ["pytest>=7.4", "pytest-cov>=4.1"]
+
+[tool.pytest.ini_options]
+addopts = "-q --disable-warnings --maxfail=1"
