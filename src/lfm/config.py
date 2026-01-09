@@ -27,3 +27,5 @@ class ModelConfig:
             raise ValueError("conv_kernel should be odd for symmetric padding")
         if self.num_layers <= 0:
             raise ValueError("num_layers must be positive")
+        if self.max_seq_len <= 0:
+            raise ValueError("max_seq_len must be positive")

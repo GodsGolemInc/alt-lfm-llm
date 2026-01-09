@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import torch
 from torch import nn
+from torch.nn import functional as F
 
 from .attention import GQAttention
 from .blocks import FeedForward, GatedConvBlock, RMSNorm
@@ -52,3 +53,43 @@ class LFMModel(nn.Module):
             x = layer(x)
         x = self.norm(x)
         return self.head(x)
+
+
+class LFMForCausalLM(nn.Module):
+    def __init__(self, config: ModelConfig) -> None:
+        super().__init__()
+        self.model = LFMModel(config)
+        self.config = config
+
+    def forward(
+        self, tokens: torch.Tensor, targets: torch.Tensor | None = None
+    ) -> tuple[torch.Tensor, torch.Tensor | None]:
+        logits = self.model(tokens)
+        loss = None
+        if targets is not None:
+            if targets.shape != tokens.shape:
+                raise ValueError("targets must match tokens shape")
+            shift_logits = logits[:, :-1, :].contiguous()
+            shift_targets = targets[:, 1:].contiguous()
+            loss = F.cross_entropy(
+                shift_logits.view(-1, shift_logits.size(-1)),
+                shift_targets.view(-1),
+            )
+        return logits, loss
+
+    @torch.no_grad()
+    def generate(
+        self,
+        tokens: torch.Tensor,
+        max_new_tokens: int,
+        eos_token_id: int | None = None,
+    ) -> torch.Tensor:
+        if max_new_tokens < 0:
+            raise ValueError("max_new_tokens must be non-negative")
+        for _ in range(max_new_tokens):
+            logits = self.model(tokens)
+            next_token = logits[:, -1, :].argmax(dim=-1, keepdim=True)
+            tokens = torch.cat([tokens, next_token], dim=1)
+            if eos_token_id is not None and torch.all(next_token == eos_token_id):
+                break
+        return tokens

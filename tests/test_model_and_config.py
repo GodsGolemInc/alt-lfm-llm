@@ -2,7 +2,7 @@ import torch
 import pytest
 
 from lfm.config import ModelConfig
-from lfm.model import LFMBlock, LFMModel
+from lfm.model import LFMBlock, LFMForCausalLM, LFMModel
 from lfm.multimodal import ModalConnector, prepend_modal_tokens
 from lfm.rope import build_rope_cache
 
@@ -16,6 +16,8 @@ def test_config_validate_errors():
         ModelConfig(conv_kernel=4).validate()
     with pytest.raises(ValueError):
         ModelConfig(num_layers=0).validate()
+    with pytest.raises(ValueError):
+        ModelConfig(max_seq_len=0).validate()
 
 
 def test_rope_cache_even_head_dim():
@@ -39,6 +41,31 @@ def test_lfm_model_forward():
     logits = model(tokens)
     assert logits.shape == (2, 6, config.vocab_size)
     assert torch.isfinite(logits).all()
+
+
+def test_lfm_causal_lm_loss_and_generate():
+    config = ModelConfig(vocab_size=8, hidden_dim=8, num_heads=2, num_kv_groups=1, num_layers=1, ffn_dim=16)
+    model = LFMForCausalLM(config)
+    with torch.no_grad():
+        model.model.head.weight.zero_()
+    tokens = torch.randint(0, config.vocab_size, (1, 4))
+    logits, loss = model(tokens, targets=tokens)
+    assert logits.shape == (1, 4, config.vocab_size)
+    assert loss is not None
+    out = model.generate(tokens, max_new_tokens=2, eos_token_id=None)
+    assert out.shape == (1, 6)
+    early = model.generate(tokens, max_new_tokens=2, eos_token_id=0)
+    assert early.shape == (1, 5)
+
+
+def test_lfm_causal_lm_errors():
+    config = ModelConfig(vocab_size=8, hidden_dim=8, num_heads=2, num_kv_groups=1, num_layers=1, ffn_dim=16)
+    model = LFMForCausalLM(config)
+    tokens = torch.randint(0, config.vocab_size, (1, 4))
+    with pytest.raises(ValueError):
+        model(tokens, targets=torch.randint(0, config.vocab_size, (1, 3)))
+    with pytest.raises(ValueError):
+        model.generate(tokens, max_new_tokens=-1)
 
 
 def test_modal_connector_and_prepend():
