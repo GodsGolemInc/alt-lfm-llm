@@ -1,4 +1,6 @@
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
+import json
+from pathlib import Path
 from typing import Iterable, Tuple
 
 
@@ -29,3 +31,24 @@ class ModelConfig:
             raise ValueError("num_layers must be positive")
         if self.max_seq_len <= 0:
             raise ValueError("max_seq_len must be positive")
+
+    def to_dict(self) -> dict:
+        return asdict(self)
+
+    @classmethod
+    def from_dict(cls, data: dict) -> "ModelConfig":
+        if "conv_layers" in data and isinstance(data["conv_layers"], list):
+            data = dict(data)
+            data["conv_layers"] = tuple(data["conv_layers"])
+        return cls(**data)
+
+    def save_json(self, path: Path) -> None:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with path.open("w", encoding="utf-8") as handle:
+            json.dump(self.to_dict(), handle, indent=2, sort_keys=True)
+
+    @classmethod
+    def load_json(cls, path: Path) -> "ModelConfig":
+        with path.open("r", encoding="utf-8") as handle:
+            data = json.load(handle)
+        return cls.from_dict(data)

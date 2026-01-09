@@ -34,6 +34,22 @@ start = torch.zeros(1, 8, dtype=torch.long)
 output = model.generate(start, max_new_tokens=16, temperature=1.0, top_k=32)
 ```
 
+Sample from a checkpoint:
+
+```bash
+python -m lfm.sample --checkpoint checkpoint.pt --prompt "Hello" --max-new-tokens 32 --temperature 1.0 --top-k 32
+```
+
+Save and reuse a config:
+
+```python
+from lfm import ModelConfig
+
+config = ModelConfig(hidden_dim=64, num_layers=2)
+config.save_json("config.json")
+loaded = ModelConfig.load_json("config.json")
+```
+
 ## Testing
 
 Run tests with full coverage:
