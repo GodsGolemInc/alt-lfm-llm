@@ -1,11 +1,15 @@
 """LFM-inspired minimal model implementation."""
 
 from .config import ModelConfig
+from .data import ByteDataset
 from .model import LFMForCausalLM, LFMModel
-from .train import train_step
 from .multimodal import ModalConnector, prepend_modal_tokens
+from .tokenizer import ByteTokenizer
+from .train import train_step
 
 __all__ = [
+    "ByteDataset",
+    "ByteTokenizer",
     "ModelConfig",
     "LFMModel",
     "LFMForCausalLM",
@@ -13,4 +17,4 @@ __all__ = [
     "prepend_modal_tokens",
     "train_step",
 ]
-__version__ = "0.0.2"
+__version__ = "0.0.3"
