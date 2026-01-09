@@ -59,6 +59,18 @@ python -m lfm.config_cli --config config.json
 python -m lfm.config_cli --config config.json --validate
 ```
 
+Migrate a checkpoint to the latest format:
+
+```bash
+python -m lfm.migrate --input old.pt --output new.pt
+```
+
+Tokenize a text file into a cached tensor:
+
+```bash
+python -m lfm.dataset_cli --text data.txt --output data.pt
+```
+
 Save and reuse a config:
 
 ```python
