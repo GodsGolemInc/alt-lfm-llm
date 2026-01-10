@@ -1,0 +1,101 @@
+import runpy
+import sys
+
+import pytest
+import torch
+
+from lfm.dataset_cli import tokenize_file
+from lfm.train_cli import build_arg_parser, build_dataset, train_cached
+
+
+def test_build_dataset(tmp_path):
+    text_path = tmp_path / "data.txt"
+    text_path.write_text("abcdefg" * 5, encoding="utf-8")
+    data_path = tmp_path / "data.pt"
+    tokenize_file(text_path, data_path)
+
+    dataset = build_dataset(data_path, seq_len=4)
+    x, y = dataset[0]
+    assert x.shape[0] == 4
+    assert y.shape[0] == 4
+
+    with pytest.raises(ValueError):
+        build_dataset(data_path, seq_len=1000)
+
+    bad_path = tmp_path / "bad.pt"
+    torch.save(torch.zeros(2, 2), bad_path)
+    with pytest.raises(ValueError):
+        build_dataset(bad_path, seq_len=2)
+
+
+def test_train_cached_and_cli(tmp_path):
+    text_path = tmp_path / "data.txt"
+    text_path.write_text("abcdefg" * 10, encoding="utf-8")
+    data_path = tmp_path / "data.pt"
+    tokenize_file(text_path, data_path)
+
+    loss = train_cached(
+        data_path=data_path,
+        epochs=1,
+        batch_size=2,
+        seq_len=4,
+        lr=1e-3,
+        device="cpu",
+        max_steps=1,
+        seed=0,
+        save=None,
+        resume=None,
+    )
+    assert isinstance(loss, float)
+    ckpt_path = tmp_path / "ckpt.pt"
+    loss_full = train_cached(
+        data_path=data_path,
+        epochs=1,
+        batch_size=2,
+        seq_len=4,
+        lr=1e-3,
+        device="cpu",
+        max_steps=0,
+        seed=0,
+        save=ckpt_path,
+        resume=None,
+    )
+    assert isinstance(loss_full, float)
+    assert ckpt_path.exists()
+    loss_resume = train_cached(
+        data_path=data_path,
+        epochs=1,
+        batch_size=2,
+        seq_len=4,
+        lr=1e-3,
+        device="cpu",
+        max_steps=1,
+        seed=0,
+        save=ckpt_path,
+        resume=ckpt_path,
+    )
+    assert isinstance(loss_resume, float)
+
+    parser = build_arg_parser()
+    args = parser.parse_args(["--data", str(data_path)])
+    assert args.data == data_path
+
+    argv = ["lfm.train_cli", "--data", str(data_path), "--max-steps", "1"]
+    with pytest.raises(SystemExit):
+        sys.argv = argv
+        runpy.run_module("lfm.train_cli", run_name="__main__")
+
+
+def test_train_cached_errors(tmp_path):
+    data_path = tmp_path / "data.pt"
+    torch.save(torch.arange(20), data_path)
+    with pytest.raises(ValueError):
+        train_cached(data_path, epochs=0, batch_size=2, seq_len=4, lr=1e-3, device="cpu", max_steps=0, seed=0)
+    with pytest.raises(ValueError):
+        train_cached(data_path, epochs=1, batch_size=0, seq_len=4, lr=1e-3, device="cpu", max_steps=0, seed=0)
+    with pytest.raises(ValueError):
+        train_cached(data_path, epochs=1, batch_size=2, seq_len=1, lr=1e-3, device="cpu", max_steps=0, seed=0)
+    with pytest.raises(ValueError):
+        train_cached(data_path, epochs=1, batch_size=2, seq_len=4, lr=0.0, device="cpu", max_steps=0, seed=0)
+    with pytest.raises(ValueError):
+        train_cached(data_path, epochs=1, batch_size=2, seq_len=4, lr=1e-3, device="cpu", max_steps=-1, seed=0)

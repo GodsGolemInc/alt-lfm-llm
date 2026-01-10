@@ -7,6 +7,7 @@ from .dataset_cli import tokenize_file
 from .inspect import inspect_checkpoint
 from .migrate import migrate_checkpoint
 from .model import LFMForCausalLM, LFMModel
+from .train_cli import train_cached
 from .multimodal import ModalConnector, prepend_modal_tokens
 from .sample import sample_stream, sample_text
 from .tokenizer import ByteTokenizer
@@ -20,6 +21,7 @@ __all__ = [
     "get_format_version",
     "inspect_checkpoint",
     "migrate_checkpoint",
+    "train_cached",
     "LFMModel",
     "LFMForCausalLM",
     "ModalConnector",
@@ -31,4 +33,4 @@ __all__ = [
     "save_checkpoint",
     "train_step",
 ]
-__version__ = "0.0.10"
+__version__ = "0.0.11"
