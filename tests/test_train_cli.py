@@ -1,11 +1,13 @@
 import runpy
 import sys
+from unittest import mock
 
 import pytest
 import torch
 
+from lfm.config import ModelConfig
 from lfm.dataset_cli import tokenize_file
-from lfm.train_cli import build_arg_parser, build_dataset, train_cached
+from lfm.train_cli import apply_overrides, build_arg_parser, build_dataset, load_overrides, train_cached
 
 
 def test_build_dataset(tmp_path):
@@ -45,6 +47,7 @@ def test_train_cached_and_cli(tmp_path):
         seed=0,
         save=None,
         resume=None,
+        log_every=0,
     )
     assert isinstance(loss, float)
     ckpt_path = tmp_path / "ckpt.pt"
@@ -59,6 +62,7 @@ def test_train_cached_and_cli(tmp_path):
         seed=0,
         save=ckpt_path,
         resume=None,
+        log_every=0,
     )
     assert isinstance(loss_full, float)
     assert ckpt_path.exists()
@@ -73,6 +77,7 @@ def test_train_cached_and_cli(tmp_path):
         seed=0,
         save=ckpt_path,
         resume=ckpt_path,
+        log_every=0,
     )
     assert isinstance(loss_resume, float)
 
@@ -84,6 +89,22 @@ def test_train_cached_and_cli(tmp_path):
     with pytest.raises(SystemExit):
         sys.argv = argv
         runpy.run_module("lfm.train_cli", run_name="__main__")
+
+    with mock.patch("builtins.print") as fake_print:
+        train_cached(
+            data_path=data_path,
+            epochs=1,
+            batch_size=2,
+            seq_len=4,
+            lr=1e-3,
+            device="cpu",
+            max_steps=1,
+            seed=0,
+            save=None,
+            resume=None,
+            log_every=1,
+        )
+        assert fake_print.called
 
 
 def test_train_cached_errors(tmp_path):
@@ -99,3 +120,17 @@ def test_train_cached_errors(tmp_path):
         train_cached(data_path, epochs=1, batch_size=2, seq_len=4, lr=0.0, device="cpu", max_steps=0, seed=0)
     with pytest.raises(ValueError):
         train_cached(data_path, epochs=1, batch_size=2, seq_len=4, lr=1e-3, device="cpu", max_steps=-1, seed=0)
+    with pytest.raises(ValueError):
+        train_cached(data_path, epochs=1, batch_size=2, seq_len=4, lr=1e-3, device="cpu", max_steps=0, seed=0, log_every=-1)
+
+
+def test_load_overrides(tmp_path):
+    config = ModelConfig(hidden_dim=8, num_layers=1, max_seq_len=8)
+    path = tmp_path / "config.json"
+    config.save_json(path)
+    overrides = load_overrides(path)
+    assert overrides["hidden_dim"] == 8
+    assert load_overrides(None) == {}
+    merged = apply_overrides({"epochs": 1, "seq_len": 4}, {"epochs": 2, "extra": 9, "seq_len": None})
+    assert merged["epochs"] == 2
+    assert merged["seq_len"] == 4

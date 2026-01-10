@@ -25,6 +25,8 @@ def build_arg_parser() -> argparse.ArgumentParser:
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--save", type=Path, default=None)
     parser.add_argument("--resume", type=Path, default=None)
+    parser.add_argument("--log-every", type=int, default=0, help="Print loss every N steps (0 disables).")
+    parser.add_argument("--config", type=Path, default=None, help="Optional JSON config for overrides.")
     return parser
 
 
@@ -41,6 +43,20 @@ def build_dataset(data_path: Path, seq_len: int) -> TensorDataset:
     return TensorDataset(windows, targets)
 
 
+def apply_overrides(base: dict, overrides: dict) -> dict:
+    merged = dict(base)
+    for key, value in overrides.items():
+        if key in merged and value is not None:
+            merged[key] = value
+    return merged
+
+
+def load_overrides(config_path: Path | None) -> dict:
+    if config_path is None:
+        return {}
+    return ModelConfig.load_json(config_path).to_dict()
+
+
 def train_cached(
     data_path: Path,
     epochs: int,
@@ -52,6 +68,7 @@ def train_cached(
     seed: int,
     save: Path | None = None,
     resume: Path | None = None,
+    log_every: int = 0,
 ) -> float:
     if epochs <= 0:
         raise ValueError("epochs must be positive")
@@ -63,6 +80,8 @@ def train_cached(
         raise ValueError("lr must be positive")
     if max_steps < 0:
         raise ValueError("max_steps must be non-negative")
+    if log_every < 0:
+        raise ValueError("log_every must be non-negative")
 
     torch.manual_seed(seed)
     dataset = build_dataset(data_path, seq_len)
@@ -89,6 +108,8 @@ def train_cached(
             loss = train_step(model, optimizer, tokens.to(device))
             last_loss = loss
             step += 1
+            if log_every and step % log_every == 0:
+                print(f"step={step} loss={loss:.4f}")
             if max_steps and step >= max_steps:
                 if save is not None:
                     save_checkpoint(save, model, optimizer, config, ByteTokenizer())
@@ -101,17 +122,32 @@ def train_cached(
 def main(argv: list[str] | None = None) -> int:
     parser = build_arg_parser()
     args = parser.parse_args(argv)
+    overrides = load_overrides(args.config)
+    params = apply_overrides(
+        {
+            "epochs": args.epochs,
+            "batch_size": args.batch_size,
+            "seq_len": args.seq_len,
+            "lr": args.lr,
+            "device": args.device,
+            "max_steps": args.max_steps,
+            "seed": args.seed,
+            "log_every": args.log_every,
+        },
+        overrides,
+    )
     train_cached(
         data_path=args.data,
-        epochs=args.epochs,
-        batch_size=args.batch_size,
-        seq_len=args.seq_len,
-        lr=args.lr,
-        device=args.device,
-        max_steps=args.max_steps,
-        seed=args.seed,
+        epochs=params["epochs"],
+        batch_size=params["batch_size"],
+        seq_len=params["seq_len"],
+        lr=params["lr"],
+        device=params["device"],
+        max_steps=params["max_steps"],
+        seed=params["seed"],
         save=args.save,
         resume=args.resume,
+        log_every=params["log_every"],
     )
     return 0
 

@@ -74,7 +74,7 @@ python -m lfm.dataset_cli --text data.txt --output data.pt
 Train from cached tensors:
 
 ```bash
-python -m lfm.train_cli --data data.pt --epochs 1 --batch-size 4 --seq-len 32 --max-steps 50 --save checkpoint.pt
+python -m lfm.train_cli --data data.pt --epochs 1 --batch-size 4 --seq-len 32 --max-steps 50 --save checkpoint.pt --log-every 10
 ```
 
 Example script:
