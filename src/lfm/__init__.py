@@ -7,6 +7,8 @@ from .dataset_cli import tokenize_file
 from .evaluate import evaluate_cached
 from .inspect import inspect_checkpoint
 from .migrate import migrate_checkpoint
+from .metrics import append_metric
+from .report import summarize_log
 from .model import LFMForCausalLM, LFMModel
 from .train_cli import train_cached
 from .multimodal import ModalConnector, prepend_modal_tokens
@@ -23,6 +25,8 @@ __all__ = [
     "get_format_version",
     "inspect_checkpoint",
     "migrate_checkpoint",
+    "append_metric",
+    "summarize_log",
     "train_cached",
     "LFMModel",
     "LFMForCausalLM",
@@ -35,4 +39,4 @@ __all__ = [
     "save_checkpoint",
     "train_step",
 ]
-__version__ = "0.0.14"
+__version__ = "0.0.15"

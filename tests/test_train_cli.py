@@ -50,6 +50,7 @@ def test_train_cached_and_cli(tmp_path):
         log_every=0,
         grad_clip=None,
         progress=False,
+        metrics=None,
     )
     assert isinstance(loss, float)
     ckpt_path = tmp_path / "ckpt.pt"
@@ -67,6 +68,7 @@ def test_train_cached_and_cli(tmp_path):
         log_every=0,
         grad_clip=1.0,
         progress=False,
+        metrics=None,
     )
     assert isinstance(loss_full, float)
     assert ckpt_path.exists()
@@ -84,6 +86,7 @@ def test_train_cached_and_cli(tmp_path):
         log_every=0,
         grad_clip=None,
         progress=False,
+        metrics=None,
     )
     assert isinstance(loss_resume, float)
 
@@ -97,6 +100,7 @@ def test_train_cached_and_cli(tmp_path):
         sys.argv = argv
         runpy.run_module("lfm.train_cli", run_name="__main__")
 
+    metrics_path = tmp_path / "metrics.jsonl"
     with mock.patch("builtins.print") as fake_print:
         train_cached(
             data_path=data_path,
@@ -112,8 +116,10 @@ def test_train_cached_and_cli(tmp_path):
             log_every=1,
             grad_clip=None,
             progress=True,
+            metrics=metrics_path,
         )
         assert fake_print.called
+    assert metrics_path.exists()
 
 
 def test_train_cached_errors(tmp_path):

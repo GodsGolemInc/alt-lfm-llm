@@ -8,6 +8,7 @@ from torch.utils.data import DataLoader, TensorDataset
 
 from .checkpoint import load_checkpoint, save_checkpoint
 from .config import ModelConfig
+from .metrics import append_metric
 from .model import LFMForCausalLM
 from .tokenizer import ByteTokenizer
 from .train import train_step
@@ -28,6 +29,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
     parser.add_argument("--log-every", type=int, default=0, help="Print loss every N steps (0 disables).")
     parser.add_argument("--grad-clip", type=float, default=None, help="Optional gradient clipping value.")
     parser.add_argument("--progress", action="store_true", help="Print a simple progress indicator.")
+    parser.add_argument("--metrics", type=Path, default=None, help="Optional JSONL metrics log.")
     parser.add_argument("--config", type=Path, default=None, help="Optional JSON config for overrides.")
     return parser
 
@@ -73,6 +75,7 @@ def train_cached(
     log_every: int = 0,
     grad_clip: float | None = None,
     progress: bool = False,
+    metrics: Path | None = None,
 ) -> float:
     if epochs <= 0:
         raise ValueError("epochs must be positive")
@@ -119,6 +122,8 @@ def train_cached(
                 print(f"step={step} loss={loss:.4f}")
             if progress:
                 print(f"progress {step}/{total_steps}")
+            if metrics is not None:
+                append_metric(metrics, {"step": step, "loss": loss})
             if max_steps and step >= max_steps:
                 if save is not None:
                     save_checkpoint(save, model, optimizer, config, ByteTokenizer())
@@ -161,6 +166,7 @@ def main(argv: list[str] | None = None) -> int:
         log_every=params["log_every"],
         grad_clip=params["grad_clip"],
         progress=params["progress"],
+        metrics=args.metrics,
     )
     return 0
 
