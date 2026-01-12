@@ -19,8 +19,12 @@ def test_clean_log(tmp_path):
     assert kept == 2
     assert out_path.read_text(encoding="utf-8").count("\n") == 2
 
+    log_path.write_text(log_path.read_text(encoding="utf-8") + "not-json\n", encoding="utf-8")
+    kept = clean_log(log_path, out_path, keep=0, min_step=2)
+    assert kept == 2
+
     parser = clean_parser()
-    args = parser.parse_args(["--log", str(log_path), "--output", str(out_path), "--keep", "1"])
+    args = parser.parse_args(["--log", str(log_path), "--output", str(out_path), "--keep", "1", "--min-step", "2"])
     assert args.log == log_path
 
     argv = ["lfm.clean", "--log", str(log_path), "--output", str(out_path), "--keep", "1", "--prune"]
@@ -34,6 +38,8 @@ def test_clean_log_errors(tmp_path):
         clean_log(tmp_path / "missing.jsonl", tmp_path / "out.jsonl", keep=1)
     with pytest.raises(ValueError):
         clean_log(tmp_path / "missing.jsonl", tmp_path / "out.jsonl", keep=-1)
+    with pytest.raises(ValueError):
+        clean_log(tmp_path / "missing.jsonl", tmp_path / "out.jsonl", keep=0, min_step=-1)
 
 
 def test_report_filters(tmp_path):
@@ -49,6 +55,9 @@ def test_report_filters(tmp_path):
     bucketed = summarize_log(log_path, bucket=2, run_id="a")
     assert bucketed["bucket"] == 2
     assert bucketed["run_id"] == "a"
+
+    by_run = summarize_log(log_path, bucket=2)
+    assert "runs" in by_run
 
     parser = report_parser()
     args = parser.parse_args(["--log", str(log_path), "--run-id", "a"])

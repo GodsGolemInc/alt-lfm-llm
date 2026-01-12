@@ -39,6 +39,14 @@ def _filter_entries(entries: list[dict], run_id: str | None) -> list[dict]:
     return [entry for entry in entries if entry.get("run_id") == run_id]
 
 
+def _group_by_run(entries: list[dict]) -> dict:
+    grouped: dict[str, list[dict]] = {}
+    for entry in entries:
+        key = str(entry.get("run_id", "none"))
+        grouped.setdefault(key, []).append(entry)
+    return grouped
+
+
 def summarize_log(path: Path, bucket: int = 0, run_id: str | None = None) -> dict:
     if not path.exists():
         raise FileNotFoundError(path)
@@ -52,6 +60,19 @@ def summarize_log(path: Path, bucket: int = 0, run_id: str | None = None) -> dic
     entries = _filter_entries(entries, run_id)
     if not entries:
         raise RuntimeError("log is empty")
+    if run_id is None:
+        grouped = _group_by_run(entries)
+        return {
+            "bucket": bucket,
+            "runs": {
+                run: summarize_log_for_entries(run_entries, bucket)
+                for run, run_entries in grouped.items()
+            },
+        }
+    return summarize_log_for_entries(entries, bucket, run_id=run_id)
+
+
+def summarize_log_for_entries(entries: list[dict], bucket: int, run_id: str | None = None) -> dict:
     if bucket > 0:
         return {"bucket": bucket, "groups": _group_summary(entries, bucket), "run_id": run_id}
     losses = [entry["loss"] for entry in entries if "loss" in entry]

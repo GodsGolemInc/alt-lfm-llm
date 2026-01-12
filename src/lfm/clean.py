@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 from pathlib import Path
 
 
@@ -9,16 +10,30 @@ def build_arg_parser() -> argparse.ArgumentParser:
     parser.add_argument("--log", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True, help="Output path for filtered log.")
     parser.add_argument("--keep", type=int, default=0, help="Keep last N lines (0 keeps all).")
+    parser.add_argument("--min-step", type=int, default=None, help="Drop entries with step < min-step.")
     parser.add_argument("--prune", action="store_true", help="Overwrite log with filtered output.")
     return parser
 
 
-def clean_log(log_path: Path, output_path: Path, keep: int) -> int:
+def clean_log(log_path: Path, output_path: Path, keep: int, min_step: int | None = None) -> int:
     if keep < 0:
         raise ValueError("keep must be non-negative")
+    if min_step is not None and min_step < 0:
+        raise ValueError("min_step must be non-negative")
     if not log_path.exists():
         raise FileNotFoundError(log_path)
-    lines = [line for line in log_path.read_text(encoding="utf-8").splitlines() if line.strip()]
+    lines = []
+    for line in log_path.read_text(encoding="utf-8").splitlines():
+        if not line.strip():
+            continue
+        if min_step is not None:
+            try:
+                payload = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            if int(payload.get("step", 0)) < min_step:
+                continue
+        lines.append(line)
     if keep > 0:
         lines = lines[-keep:]
     output_path.parent.mkdir(parents=True, exist_ok=True)
@@ -29,7 +44,7 @@ def clean_log(log_path: Path, output_path: Path, keep: int) -> int:
 def main(argv: list[str] | None = None) -> int:
     parser = build_arg_parser()
     args = parser.parse_args(argv)
-    count = clean_log(args.log, args.output, args.keep)
+    count = clean_log(args.log, args.output, args.keep, min_step=args.min_step)
     if args.prune:
         args.log.write_text(args.output.read_text(encoding="utf-8"), encoding="utf-8")
     print({"kept": count})
