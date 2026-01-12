@@ -80,7 +80,7 @@ python -m lfm.train_cli --data data.pt --epochs 1 --batch-size 4 --seq-len 32 --
 Evaluate a checkpoint on cached data:
 
 ```bash
-python -m lfm.evaluate --data data.pt --checkpoint checkpoint.pt --seq-len 32
+python -m lfm.evaluate --data data.pt --checkpoint checkpoint.pt --seq-len 32 --dump-losses losses.txt
 ```
 
 Example script:

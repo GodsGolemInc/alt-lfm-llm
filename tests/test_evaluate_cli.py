@@ -23,6 +23,7 @@ def test_evaluate_cached(tmp_path):
     optimizer = torch.optim.AdamW(model.parameters(), lr=1e-3)
     ckpt = tmp_path / "ckpt.pt"
     save_checkpoint(ckpt, model, optimizer, config, ByteTokenizer())
+    loss_path = tmp_path / "losses.txt"
 
     loss = evaluate_cached(
         data_path=data_path,
@@ -31,8 +32,10 @@ def test_evaluate_cached(tmp_path):
         seq_len=4,
         device="cpu",
         max_steps=1,
+        dump_losses=loss_path,
     )
     assert isinstance(loss, float)
+    assert loss_path.exists()
 
     parser = build_arg_parser()
     args = parser.parse_args(["--data", str(data_path), "--checkpoint", str(ckpt)])

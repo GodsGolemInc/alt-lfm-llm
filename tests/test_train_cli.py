@@ -49,6 +49,7 @@ def test_train_cached_and_cli(tmp_path):
         resume=None,
         log_every=0,
         grad_clip=None,
+        progress=False,
     )
     assert isinstance(loss, float)
     ckpt_path = tmp_path / "ckpt.pt"
@@ -65,6 +66,7 @@ def test_train_cached_and_cli(tmp_path):
         resume=None,
         log_every=0,
         grad_clip=1.0,
+        progress=False,
     )
     assert isinstance(loss_full, float)
     assert ckpt_path.exists()
@@ -81,12 +83,14 @@ def test_train_cached_and_cli(tmp_path):
         resume=ckpt_path,
         log_every=0,
         grad_clip=None,
+        progress=False,
     )
     assert isinstance(loss_resume, float)
 
     parser = build_arg_parser()
-    args = parser.parse_args(["--data", str(data_path)])
+    args = parser.parse_args(["--data", str(data_path), "--progress"])
     assert args.data == data_path
+    assert args.progress is True
 
     argv = ["lfm.train_cli", "--data", str(data_path), "--max-steps", "1"]
     with pytest.raises(SystemExit):
@@ -107,6 +111,7 @@ def test_train_cached_and_cli(tmp_path):
             resume=None,
             log_every=1,
             grad_clip=None,
+            progress=True,
         )
         assert fake_print.called
 

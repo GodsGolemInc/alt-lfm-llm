@@ -19,6 +19,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
     parser.add_argument("--seq-len", type=int, default=32)
     parser.add_argument("--device", type=str, default="cpu")
     parser.add_argument("--max-steps", type=int, default=0)
+    parser.add_argument("--dump-losses", type=Path, default=None, help="Optional path to write per-batch losses.")
     return parser
 
 
@@ -29,6 +30,7 @@ def evaluate_cached(
     seq_len: int,
     device: str,
     max_steps: int,
+    dump_losses: Path | None = None,
 ) -> float:
     if batch_size <= 0:
         raise ValueError("batch_size must be positive")
@@ -48,18 +50,24 @@ def evaluate_cached(
     total_loss = 0.0
     total_batches = 0
     steps = 0
+    per_batch = []
     with torch.no_grad():
         for tokens, targets in loader:
             logits, loss = model(tokens.to(device), targets=targets.to(device))
             if loss is None:
                 raise RuntimeError("loss is None during evaluation")
-            total_loss += float(loss.detach().cpu().item())
+            value = float(loss.detach().cpu().item())
+            total_loss += value
+            per_batch.append(value)
             total_batches += 1
             steps += 1
             if max_steps and steps >= max_steps:
                 break
     if total_batches == 0:
         raise RuntimeError("no batches evaluated")
+    if dump_losses is not None:
+        dump_losses.parent.mkdir(parents=True, exist_ok=True)
+        dump_losses.write_text("\n".join(f"{loss:.6f}" for loss in per_batch), encoding="utf-8")
     return total_loss / total_batches
 
 
@@ -73,6 +81,7 @@ def main(argv: list[str] | None = None) -> int:
         seq_len=args.seq_len,
         device=args.device,
         max_steps=args.max_steps,
+        dump_losses=args.dump_losses,
     )
     print(f"loss={loss:.4f}")
     return 0
