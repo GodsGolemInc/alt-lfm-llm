@@ -4,6 +4,7 @@ from .checkpoint import get_format_version, load_checkpoint, load_config_from_ch
 from .config import ModelConfig
 from .data import ByteDataset
 from .dataset_cli import tokenize_file
+from .evaluate import evaluate_cached
 from .inspect import inspect_checkpoint
 from .migrate import migrate_checkpoint
 from .model import LFMForCausalLM, LFMModel
@@ -18,6 +19,7 @@ __all__ = [
     "ByteTokenizer",
     "ModelConfig",
     "tokenize_file",
+    "evaluate_cached",
     "get_format_version",
     "inspect_checkpoint",
     "migrate_checkpoint",
@@ -33,4 +35,4 @@ __all__ = [
     "save_checkpoint",
     "train_step",
 ]
-__version__ = "0.0.12"
+__version__ = "0.0.13"

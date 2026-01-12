@@ -26,6 +26,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
     parser.add_argument("--save", type=Path, default=None)
     parser.add_argument("--resume", type=Path, default=None)
     parser.add_argument("--log-every", type=int, default=0, help="Print loss every N steps (0 disables).")
+    parser.add_argument("--grad-clip", type=float, default=None, help="Optional gradient clipping value.")
     parser.add_argument("--config", type=Path, default=None, help="Optional JSON config for overrides.")
     return parser
 
@@ -69,6 +70,7 @@ def train_cached(
     save: Path | None = None,
     resume: Path | None = None,
     log_every: int = 0,
+    grad_clip: float | None = None,
 ) -> float:
     if epochs <= 0:
         raise ValueError("epochs must be positive")
@@ -82,6 +84,8 @@ def train_cached(
         raise ValueError("max_steps must be non-negative")
     if log_every < 0:
         raise ValueError("log_every must be non-negative")
+    if grad_clip is not None and grad_clip <= 0:
+        raise ValueError("grad_clip must be positive when set")
 
     torch.manual_seed(seed)
     dataset = build_dataset(data_path, seq_len)
@@ -105,7 +109,7 @@ def train_cached(
     step = 0
     for _ in range(epochs):
         for tokens, _ in loader:
-            loss = train_step(model, optimizer, tokens.to(device))
+            loss = train_step(model, optimizer, tokens.to(device), grad_clip=grad_clip)
             last_loss = loss
             step += 1
             if log_every and step % log_every == 0:
@@ -133,6 +137,7 @@ def main(argv: list[str] | None = None) -> int:
             "max_steps": args.max_steps,
             "seed": args.seed,
             "log_every": args.log_every,
+            "grad_clip": args.grad_clip,
         },
         overrides,
     )
@@ -148,6 +153,7 @@ def main(argv: list[str] | None = None) -> int:
         save=args.save,
         resume=args.resume,
         log_every=params["log_every"],
+        grad_clip=params["grad_clip"],
     )
     return 0
 

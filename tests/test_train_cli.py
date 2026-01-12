@@ -48,6 +48,7 @@ def test_train_cached_and_cli(tmp_path):
         save=None,
         resume=None,
         log_every=0,
+        grad_clip=None,
     )
     assert isinstance(loss, float)
     ckpt_path = tmp_path / "ckpt.pt"
@@ -63,6 +64,7 @@ def test_train_cached_and_cli(tmp_path):
         save=ckpt_path,
         resume=None,
         log_every=0,
+        grad_clip=1.0,
     )
     assert isinstance(loss_full, float)
     assert ckpt_path.exists()
@@ -78,6 +80,7 @@ def test_train_cached_and_cli(tmp_path):
         save=ckpt_path,
         resume=ckpt_path,
         log_every=0,
+        grad_clip=None,
     )
     assert isinstance(loss_resume, float)
 
@@ -103,6 +106,7 @@ def test_train_cached_and_cli(tmp_path):
             save=None,
             resume=None,
             log_every=1,
+            grad_clip=None,
         )
         assert fake_print.called
 
@@ -122,6 +126,8 @@ def test_train_cached_errors(tmp_path):
         train_cached(data_path, epochs=1, batch_size=2, seq_len=4, lr=1e-3, device="cpu", max_steps=-1, seed=0)
     with pytest.raises(ValueError):
         train_cached(data_path, epochs=1, batch_size=2, seq_len=4, lr=1e-3, device="cpu", max_steps=0, seed=0, log_every=-1)
+    with pytest.raises(ValueError):
+        train_cached(data_path, epochs=1, batch_size=2, seq_len=4, lr=1e-3, device="cpu", max_steps=0, seed=0, log_every=0, grad_clip=0.0)
 
 
 def test_load_overrides(tmp_path):
