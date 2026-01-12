@@ -95,12 +95,13 @@ Summarize a metrics log:
 python -m lfm.report --log runs/train.jsonl --bucket 10 --run-id exp1
 python -m lfm.report --log runs/train.jsonl --bucket 10
 python -m lfm.report --log runs/train.jsonl --json
+python -m lfm.report --log runs/train.jsonl --json --output runs/summary.json
 ```
 
 Prune a metrics log:
 
 ```bash
-python -m lfm.clean --log runs/train.jsonl --output runs/trimmed.jsonl --keep 100 --min-step 50 --run-id exp1 --prune
+python -m lfm.clean --log runs/train.jsonl --output runs/trimmed.jsonl --keep 100 --min-step 50 --max-step 200 --run-id exp1 --prune
 ```
 
 Example script:

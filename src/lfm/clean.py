@@ -11,6 +11,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
     parser.add_argument("--output", type=Path, required=True, help="Output path for filtered log.")
     parser.add_argument("--keep", type=int, default=0, help="Keep last N lines (0 keeps all).")
     parser.add_argument("--min-step", type=int, default=None, help="Drop entries with step < min-step.")
+    parser.add_argument("--max-step", type=int, default=None, help="Drop entries with step > max-step.")
     parser.add_argument("--run-id", type=str, default=None, help="Filter to a specific run ID.")
     parser.add_argument("--prune", action="store_true", help="Overwrite log with filtered output.")
     return parser
@@ -21,26 +22,34 @@ def clean_log(
     output_path: Path,
     keep: int,
     min_step: int | None = None,
+    max_step: int | None = None,
     run_id: str | None = None,
 ) -> int:
     if keep < 0:
         raise ValueError("keep must be non-negative")
     if min_step is not None and min_step < 0:
         raise ValueError("min_step must be non-negative")
+    if max_step is not None and max_step < 0:
+        raise ValueError("max_step must be non-negative")
+    if min_step is not None and max_step is not None and min_step > max_step:
+        raise ValueError("min_step must be <= max_step")
     if not log_path.exists():
         raise FileNotFoundError(log_path)
     lines = []
     for line in log_path.read_text(encoding="utf-8").splitlines():
         if not line.strip():
             continue
-        if min_step is not None or run_id is not None:
+        if min_step is not None or max_step is not None or run_id is not None:
             try:
                 payload = json.loads(line)
             except json.JSONDecodeError:
                 continue
             if run_id is not None and payload.get("run_id") != run_id:
                 continue
-            if min_step is not None and int(payload.get("step", 0)) < min_step:
+            step = int(payload.get("step", 0))
+            if min_step is not None and step < min_step:
+                continue
+            if max_step is not None and step > max_step:
                 continue
         lines.append(line)
     if keep > 0:
@@ -53,7 +62,14 @@ def clean_log(
 def main(argv: list[str] | None = None) -> int:
     parser = build_arg_parser()
     args = parser.parse_args(argv)
-    count = clean_log(args.log, args.output, args.keep, min_step=args.min_step, run_id=args.run_id)
+    count = clean_log(
+        args.log,
+        args.output,
+        args.keep,
+        min_step=args.min_step,
+        max_step=args.max_step,
+        run_id=args.run_id,
+    )
     if args.prune:
         args.log.write_text(args.output.read_text(encoding="utf-8"), encoding="utf-8")
     print({"kept": count})

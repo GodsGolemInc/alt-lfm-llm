@@ -11,6 +11,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
     parser.add_argument("--bucket", type=int, default=0, help="Optional step bucket size.")
     parser.add_argument("--run-id", type=str, default=None, help="Filter to a specific run ID.")
     parser.add_argument("--json", action="store_true", help="Emit JSON output.")
+    parser.add_argument("--output", type=Path, default=None, help="Optional output file for summary.")
     return parser
 
 
@@ -86,14 +87,25 @@ def summarize_log_for_entries(entries: list[dict], bucket: int, run_id: str | No
     }
 
 
+def write_output(output_path: Path, payload: dict, as_json: bool) -> None:
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    if as_json:
+        output_path.write_text(json.dumps(payload, ensure_ascii=True), encoding="utf-8")
+    else:
+        output_path.write_text(str(payload), encoding="utf-8")
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = build_arg_parser()
     args = parser.parse_args(argv)
     summary = summarize_log(args.log, bucket=args.bucket, run_id=args.run_id)
     if args.json:
-        print(json.dumps(summary, ensure_ascii=True))
+        output = json.dumps(summary, ensure_ascii=True)
     else:
-        print(summary)
+        output = str(summary)
+    print(output)
+    if args.output is not None:
+        write_output(args.output, summary, as_json=args.json)
     return 0
 
 
