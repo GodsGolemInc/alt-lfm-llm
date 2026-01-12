@@ -97,12 +97,13 @@ python -m lfm.report --log runs/train.jsonl --bucket 10
 python -m lfm.report --log runs/train.jsonl --json
 python -m lfm.report --log runs/train.jsonl --json --output runs/summary.json
 python -m lfm.report --log runs/train.jsonl --csv --output runs/summary.csv
+python -m lfm.report --log runs/train.jsonl --bucket 10 --csv --output runs/summary.csv
 ```
 
 Prune a metrics log:
 
 ```bash
-python -m lfm.clean --log runs/train.jsonl --output runs/trimmed.jsonl --keep 100 --range 50:200 --run-id exp1 --prune
+python -m lfm.clean --log runs/train.jsonl --output runs/trimmed.jsonl --keep 100 --range 50:200 --run-id exp1 --sample-every 5 --prune
 ```
 
 Example script:

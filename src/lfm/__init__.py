@@ -41,4 +41,4 @@ __all__ = [
     "save_checkpoint",
     "train_step",
 ]
-__version__ = "0.0.21"
+__version__ = "0.0.22"

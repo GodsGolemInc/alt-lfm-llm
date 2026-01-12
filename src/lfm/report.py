@@ -89,18 +89,40 @@ def summarize_log_for_entries(entries: list[dict], bucket: int, run_id: str | No
 
 
 def to_csv(summary: dict) -> str:
-    rows = ["run_id,count,loss_min,loss_max,loss_last"]
     runs = summary.get("runs")
+    if "groups" in summary:
+        rows = ["run_id,bucket,count,loss_min,loss_max,loss_last"]
+        run_id = summary.get("run_id", "")
+        for bucket, stats in summary["groups"].items():
+            rows.append(
+                f"{run_id},{bucket},{stats.get('count')},{stats.get('loss_min')},{stats.get('loss_max')},{stats.get('loss_last')}"
+            )
+        return "\n".join(rows) + "\n"
     if runs is None:
+        rows = ["run_id,count,loss_min,loss_max,loss_last"]
         run_id = summary.get("run_id", "")
         rows.append(
             f"{run_id},{summary.get('count')},{summary.get('loss_min')},{summary.get('loss_max')},{summary.get('loss_last')}"
         )
         return "\n".join(rows) + "\n"
+    rows = []
+    header = None
     for run_id, stats in runs.items():
-        rows.append(
-            f"{run_id},{stats.get('count')},{stats.get('loss_min')},{stats.get('loss_max')},{stats.get('loss_last')}"
-        )
+        if "groups" in stats:
+            if header is None:
+                header = "run_id,bucket,count,loss_min,loss_max,loss_last"
+                rows.append(header)
+            for bucket, group_stats in stats["groups"].items():
+                rows.append(
+                    f"{run_id},{bucket},{group_stats.get('count')},{group_stats.get('loss_min')},{group_stats.get('loss_max')},{group_stats.get('loss_last')}"
+                )
+        else:
+            if header is None:
+                header = "run_id,count,loss_min,loss_max,loss_last"
+                rows.append(header)
+            rows.append(
+                f"{run_id},{stats.get('count')},{stats.get('loss_min')},{stats.get('loss_max')},{stats.get('loss_last')}"
+            )
     return "\n".join(rows) + "\n"
 
 
@@ -118,8 +140,6 @@ def write_output(output_path: Path, payload: dict, as_json: bool, as_csv: bool) 
 def main(argv: list[str] | None = None) -> int:
     parser = build_arg_parser()
     args = parser.parse_args(argv)
-    if args.csv and args.bucket:
-        raise ValueError("CSV output requires bucket=0")
     summary = summarize_log(args.log, bucket=args.bucket, run_id=args.run_id)
     if args.csv:
         output = to_csv(summary)

@@ -26,9 +26,9 @@ def test_clean_log(tmp_path):
     assert kept == 1
     kept = clean_log(log_path, out_path, keep=0, min_step=0, max_step=1, run_id="b")
     assert kept == 0
-    kept = clean_log(log_path, out_path, keep=0, step_range="2:3")
-    assert kept == 2
-    kept = clean_log(log_path, out_path, keep=0, step_range=":2")
+    kept = clean_log(log_path, out_path, keep=0, step_range="2:3", sample_every=2)
+    assert kept == 1
+    kept = clean_log(log_path, out_path, keep=0, step_range=":2", sample_every=0)
     assert kept == 2
 
     parser = clean_parser()
@@ -71,6 +71,8 @@ def test_clean_log_errors(tmp_path):
         clean_log(tmp_path / "missing.jsonl", tmp_path / "out.jsonl", keep=0, step_range="1")
     with pytest.raises(ValueError):
         clean_log(tmp_path / "missing.jsonl", tmp_path / "out.jsonl", keep=0, step_range="5:1")
+    with pytest.raises(ValueError):
+        clean_log(tmp_path / "missing.jsonl", tmp_path / "out.jsonl", keep=0, sample_every=-1)
     with pytest.raises(ValueError):
         clean_log(tmp_path / "missing.jsonl", tmp_path / "out.jsonl", keep=0, step_range="-1:2")
     with pytest.raises(ValueError):

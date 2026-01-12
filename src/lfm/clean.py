@@ -14,6 +14,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
     parser.add_argument("--max-step", type=int, default=None, help="Drop entries with step > max-step.")
     parser.add_argument("--range", type=str, default=None, help="Step range as start:end.")
     parser.add_argument("--run-id", type=str, default=None, help="Filter to a specific run ID.")
+    parser.add_argument("--sample-every", type=int, default=0, help="Keep every Nth line (0 disables).")
     parser.add_argument("--prune", action="store_true", help="Overwrite log with filtered output.")
     return parser
 
@@ -37,9 +38,14 @@ def clean_log(
     max_step: int | None = None,
     run_id: str | None = None,
     step_range: str | None = None,
+    sample_every: int = 0,
 ) -> int:
     if keep < 0:
         raise ValueError("keep must be non-negative")
+    if sample_every < 0:
+        raise ValueError("sample_every must be non-negative")
+    if sample_every == 0:
+        sample_every = 1
     range_start, range_end = parse_range(step_range)
     if min_step is not None and min_step < 0:
         raise ValueError("min_step must be non-negative")
@@ -78,6 +84,8 @@ def clean_log(
         lines.append(line)
     if keep > 0:
         lines = lines[-keep:]
+    if sample_every > 1:
+        lines = lines[::sample_every]
     output_path.parent.mkdir(parents=True, exist_ok=True)
     output_path.write_text("\n".join(lines) + ("\n" if lines else ""), encoding="utf-8")
     return len(lines)
@@ -94,6 +102,7 @@ def main(argv: list[str] | None = None) -> int:
         max_step=args.max_step,
         run_id=args.run_id,
         step_range=args.range,
+        sample_every=args.sample_every,
     )
     if args.prune:
         args.log.write_text(args.output.read_text(encoding="utf-8"), encoding="utf-8")
