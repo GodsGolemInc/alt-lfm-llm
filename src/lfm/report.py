@@ -8,10 +8,31 @@ from pathlib import Path
 def build_arg_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Summarize JSONL metric logs.")
     parser.add_argument("--log", type=Path, required=True)
+    parser.add_argument("--bucket", type=int, default=0, help="Optional step bucket size.")
     return parser
 
 
-def summarize_log(path: Path) -> dict:
+def _group_summary(entries: list[dict], bucket: int) -> dict:
+    grouped: dict[int, list[float]] = {}
+    for entry in entries:
+        step = int(entry.get("step", 0))
+        loss = entry.get("loss")
+        if loss is None:
+            continue
+        key = (step // bucket) * bucket
+        grouped.setdefault(key, []).append(float(loss))
+    return {
+        str(key): {
+            "count": len(values),
+            "loss_min": min(values),
+            "loss_max": max(values),
+            "loss_last": values[-1],
+        }
+        for key, values in sorted(grouped.items())
+    }
+
+
+def summarize_log(path: Path, bucket: int = 0) -> dict:
     if not path.exists():
         raise FileNotFoundError(path)
     entries = []
@@ -23,6 +44,8 @@ def summarize_log(path: Path) -> dict:
             entries.append(json.loads(line))
     if not entries:
         raise RuntimeError("log is empty")
+    if bucket > 0:
+        return {"bucket": bucket, "groups": _group_summary(entries, bucket)}
     losses = [entry["loss"] for entry in entries if "loss" in entry]
     return {
         "count": len(entries),
@@ -35,7 +58,7 @@ def summarize_log(path: Path) -> dict:
 def main(argv: list[str] | None = None) -> int:
     parser = build_arg_parser()
     args = parser.parse_args(argv)
-    summary = summarize_log(args.log)
+    summary = summarize_log(args.log, bucket=args.bucket)
     print(summary)
     return 0
 

@@ -86,13 +86,13 @@ python -m lfm.evaluate --data data.pt --checkpoint checkpoint.pt --seq-len 32 --
 Log training metrics to JSONL:
 
 ```bash
-python -m lfm.train_cli --data data.pt --max-steps 10 --metrics runs/train.jsonl
+python -m lfm.train_cli --data data.pt --max-steps 10 --metrics runs/train.jsonl --run-id exp1
 ```
 
 Summarize a metrics log:
 
 ```bash
-python -m lfm.report --log runs/train.jsonl
+python -m lfm.report --log runs/train.jsonl --bucket 10
 ```
 
 Example script:
