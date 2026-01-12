@@ -11,6 +11,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
     parser.add_argument("--bucket", type=int, default=0, help="Optional step bucket size.")
     parser.add_argument("--run-id", type=str, default=None, help="Filter to a specific run ID.")
     parser.add_argument("--json", action="store_true", help="Emit JSON output.")
+    parser.add_argument("--csv", action="store_true", help="Emit CSV output.")
     parser.add_argument("--output", type=Path, default=None, help="Optional output file for summary.")
     return parser
 
@@ -87,8 +88,27 @@ def summarize_log_for_entries(entries: list[dict], bucket: int, run_id: str | No
     }
 
 
-def write_output(output_path: Path, payload: dict, as_json: bool) -> None:
+def to_csv(summary: dict) -> str:
+    rows = ["run_id,count,loss_min,loss_max,loss_last"]
+    runs = summary.get("runs")
+    if runs is None:
+        run_id = summary.get("run_id", "")
+        rows.append(
+            f"{run_id},{summary.get('count')},{summary.get('loss_min')},{summary.get('loss_max')},{summary.get('loss_last')}"
+        )
+        return "\n".join(rows) + "\n"
+    for run_id, stats in runs.items():
+        rows.append(
+            f"{run_id},{stats.get('count')},{stats.get('loss_min')},{stats.get('loss_max')},{stats.get('loss_last')}"
+        )
+    return "\n".join(rows) + "\n"
+
+
+def write_output(output_path: Path, payload: dict, as_json: bool, as_csv: bool) -> None:
     output_path.parent.mkdir(parents=True, exist_ok=True)
+    if as_csv:
+        output_path.write_text(to_csv(payload), encoding="utf-8")
+        return
     if as_json:
         output_path.write_text(json.dumps(payload, ensure_ascii=True), encoding="utf-8")
     else:
@@ -98,14 +118,18 @@ def write_output(output_path: Path, payload: dict, as_json: bool) -> None:
 def main(argv: list[str] | None = None) -> int:
     parser = build_arg_parser()
     args = parser.parse_args(argv)
+    if args.csv and args.bucket:
+        raise ValueError("CSV output requires bucket=0")
     summary = summarize_log(args.log, bucket=args.bucket, run_id=args.run_id)
-    if args.json:
+    if args.csv:
+        output = to_csv(summary)
+    elif args.json:
         output = json.dumps(summary, ensure_ascii=True)
     else:
         output = str(summary)
     print(output)
     if args.output is not None:
-        write_output(args.output, summary, as_json=args.json)
+        write_output(args.output, summary, as_json=args.json, as_csv=args.csv)
     return 0
 
 
