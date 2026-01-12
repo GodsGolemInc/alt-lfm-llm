@@ -10,6 +10,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
     parser.add_argument("--log", type=Path, required=True)
     parser.add_argument("--bucket", type=int, default=0, help="Optional step bucket size.")
     parser.add_argument("--run-id", type=str, default=None, help="Filter to a specific run ID.")
+    parser.add_argument("--json", action="store_true", help="Emit JSON output.")
     return parser
 
 
@@ -89,7 +90,10 @@ def main(argv: list[str] | None = None) -> int:
     parser = build_arg_parser()
     args = parser.parse_args(argv)
     summary = summarize_log(args.log, bucket=args.bucket, run_id=args.run_id)
-    print(summary)
+    if args.json:
+        print(json.dumps(summary, ensure_ascii=True))
+    else:
+        print(summary)
     return 0
 
 

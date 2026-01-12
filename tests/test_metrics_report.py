@@ -1,10 +1,12 @@
+import json
 import runpy
 import sys
+from unittest import mock
 
 import pytest
 
 from lfm.metrics import append_metric
-from lfm.report import build_arg_parser, summarize_log
+from lfm.report import build_arg_parser, main, summarize_log
 
 
 def test_metrics_and_report(tmp_path):
@@ -20,13 +22,18 @@ def test_metrics_and_report(tmp_path):
     assert "0" in bucketed["groups"]
 
     parser = build_arg_parser()
-    args = parser.parse_args(["--log", str(log_path), "--bucket", "2"])
+    args = parser.parse_args(["--log", str(log_path), "--bucket", "2", "--json"])
     assert args.log == log_path
 
     argv = ["lfm.report", "--log", str(log_path), "--bucket", "2"]
     with pytest.raises(SystemExit):
         sys.argv = argv
         runpy.run_module("lfm.report", run_name="__main__")
+
+    with mock.patch("builtins.print") as fake_print:
+        assert main(["--log", str(log_path), "--json"]) == 0
+        payload = json.loads(fake_print.call_args.args[0])
+        assert "runs" in payload
 
 
 def test_report_errors(tmp_path):

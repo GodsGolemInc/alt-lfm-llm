@@ -20,11 +20,11 @@ def test_clean_log(tmp_path):
     assert out_path.read_text(encoding="utf-8").count("\n") == 2
 
     log_path.write_text(log_path.read_text(encoding="utf-8") + "not-json\n", encoding="utf-8")
-    kept = clean_log(log_path, out_path, keep=0, min_step=2)
-    assert kept == 2
+    kept = clean_log(log_path, out_path, keep=0, min_step=2, run_id="a")
+    assert kept == 1
 
     parser = clean_parser()
-    args = parser.parse_args(["--log", str(log_path), "--output", str(out_path), "--keep", "1", "--min-step", "2"])
+    args = parser.parse_args(["--log", str(log_path), "--output", str(out_path), "--keep", "1", "--min-step", "2", "--run-id", "a"])
     assert args.log == log_path
 
     argv = ["lfm.clean", "--log", str(log_path), "--output", str(out_path), "--keep", "1", "--prune"]
