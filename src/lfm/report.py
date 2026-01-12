@@ -9,6 +9,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Summarize JSONL metric logs.")
     parser.add_argument("--log", type=Path, required=True)
     parser.add_argument("--bucket", type=int, default=0, help="Optional step bucket size.")
+    parser.add_argument("--run-id", type=str, default=None, help="Filter to a specific run ID.")
     return parser
 
 
@@ -32,7 +33,13 @@ def _group_summary(entries: list[dict], bucket: int) -> dict:
     }
 
 
-def summarize_log(path: Path, bucket: int = 0) -> dict:
+def _filter_entries(entries: list[dict], run_id: str | None) -> list[dict]:
+    if run_id is None:
+        return entries
+    return [entry for entry in entries if entry.get("run_id") == run_id]
+
+
+def summarize_log(path: Path, bucket: int = 0, run_id: str | None = None) -> dict:
     if not path.exists():
         raise FileNotFoundError(path)
     entries = []
@@ -42,23 +49,25 @@ def summarize_log(path: Path, bucket: int = 0) -> dict:
             if not line:
                 continue
             entries.append(json.loads(line))
+    entries = _filter_entries(entries, run_id)
     if not entries:
         raise RuntimeError("log is empty")
     if bucket > 0:
-        return {"bucket": bucket, "groups": _group_summary(entries, bucket)}
+        return {"bucket": bucket, "groups": _group_summary(entries, bucket), "run_id": run_id}
     losses = [entry["loss"] for entry in entries if "loss" in entry]
     return {
         "count": len(entries),
         "loss_min": min(losses) if losses else None,
         "loss_max": max(losses) if losses else None,
         "loss_last": losses[-1] if losses else None,
+        "run_id": run_id,
     }
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = build_arg_parser()
     args = parser.parse_args(argv)
-    summary = summarize_log(args.log, bucket=args.bucket)
+    summary = summarize_log(args.log, bucket=args.bucket, run_id=args.run_id)
     print(summary)
     return 0
 

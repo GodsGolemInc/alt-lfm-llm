@@ -92,7 +92,13 @@ python -m lfm.train_cli --data data.pt --max-steps 10 --metrics runs/train.jsonl
 Summarize a metrics log:
 
 ```bash
-python -m lfm.report --log runs/train.jsonl --bucket 10
+python -m lfm.report --log runs/train.jsonl --bucket 10 --run-id exp1
+```
+
+Prune a metrics log:
+
+```bash
+python -m lfm.clean --log runs/train.jsonl --output runs/trimmed.jsonl --keep 100 --prune
 ```
 
 Example script:

@@ -5,6 +5,7 @@ from .config import ModelConfig
 from .data import ByteDataset
 from .dataset_cli import tokenize_file
 from .evaluate import evaluate_cached
+from .clean import clean_log
 from .inspect import inspect_checkpoint
 from .migrate import migrate_checkpoint
 from .metrics import append_metric
@@ -22,6 +23,7 @@ __all__ = [
     "ModelConfig",
     "tokenize_file",
     "evaluate_cached",
+    "clean_log",
     "get_format_version",
     "inspect_checkpoint",
     "migrate_checkpoint",
@@ -39,4 +41,4 @@ __all__ = [
     "save_checkpoint",
     "train_step",
 ]
-__version__ = "0.0.16"
+__version__ = "0.0.17"
